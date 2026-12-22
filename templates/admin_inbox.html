@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Owner inbox | GODWINX Technologies</title>
+  <link rel="stylesheet" href="/assets/admin.css">
+</head>
+<body class="admin-body">
+  <header class="inbox-header">
+    <a class="admin-brand" href="/"><span class="admin-mark">GX</span><span>GODWINX <small>OWNER INBOX</small></span></a>
+    <form method="post" action="/admin/logout">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <button class="admin-button quiet" type="submit">Sign out</button>
+    </form>
+  </header>
+  <main class="inbox-shell">
+    <div class="inbox-heading">
+      <div><p class="admin-kicker">PRIVATE MESSAGES</p><h1>Your inbox.</h1><p class="muted">Messages submitted through the public GodwinX contact form.</p></div>
+      <a class="back-link" href="/">View public site ↗</a>
+    </div>
+    <section class="stats-grid" aria-label="Message totals">
+      <a class="stat-card {% if status == 'unread' %}selected{% endif %}" href="/admin?status=unread"><span>Unread</span><strong>{{ counts.get('unread', 0) }}</strong></a>
+      <a class="stat-card {% if status == 'read' %}selected{% endif %}" href="/admin?status=read"><span>Read</span><strong>{{ counts.get('read', 0) }}</strong></a>
+      <a class="stat-card {% if status == 'archived' %}selected{% endif %}" href="/admin?status=archived"><span>Archived</span><strong>{{ counts.get('archived', 0) }}</strong></a>
+      <a class="stat-card {% if status == 'all' %}selected{% endif %}" href="/admin?status=all"><span>All messages</span><strong>{{ counts.get('unread', 0) + counts.get('read', 0) + counts.get('archived', 0) }}</strong></a>
+    </section>
+    {% with notices = get_flashed_messages(with_categories=true) %}
+      {% if notices %}<div class="notices">{% for category, message in notices %}<p class="notice {{ category }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+    {% endwith %}
+    <section class="message-list">
+      <div class="list-heading"><h2>{{ status|capitalize }} messages</h2><span>{{ total }} shown in this filter</span></div>
+      {% if messages %}
+        {% for message in messages %}
+          <article class="message-card">
+            <div class="message-topline">
+              <span class="message-status {{ message.status }}">{{ message.status }}</span>
+              <time>{{ message.created_at.replace('T', ' ')[:19] }} UTC</time>
+            </div>
+            <h3>{{ message.subject }}</h3>
+            <p class="sender">{{ message.name }} · <a href="mailto:{{ message.email }}">{{ message.email }}</a></p>
+            <details>
+              <summary>Read full message</summary>
+              <p class="message-body">{{ message.message }}</p>
+            </details>
+            <div class="message-actions">
+              {% if message.status != 'read' %}<form method="post" action="/admin/messages/{{ message.id }}/action"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="return_status" value="{{ status }}"><button class="admin-button" name="action" value="read">Mark read</button></form>{% endif %}
+              {% if message.status != 'unread' %}<form method="post" action="/admin/messages/{{ message.id }}/action"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="return_status" value="{{ status }}"><button class="admin-button" name="action" value="unread">Mark unread</button></form>{% endif %}
+              {% if message.status != 'archived' %}<form method="post" action="/admin/messages/{{ message.id }}/action"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="return_status" value="{{ status }}"><button class="admin-button" name="action" value="archive">Archive</button></form>{% endif %}
+              <form method="post" action="/admin/messages/{{ message.id }}/action" onsubmit="return confirm('Permanently delete this message?')"><input type="hidden" name="csrf_token" value="{{ csrf_token }}"><input type="hidden" name="return_status" value="{{ status }}"><button class="admin-button danger" name="action" value="delete">Delete</button></form>
+            </div>
+          </article>
+        {% endfor %}
+      {% else %}
+        <div class="empty-state"><span>✳</span><h3>No messages here yet.</h3><p>New visitor enquiries will appear here after they submit the contact form.</p></div>
+      {% endif %}
+      {% if page_count > 1 %}
+        <nav class="pagination" aria-label="Inbox pages">
+          {% if page > 1 %}<a href="/admin?status={{ status }}&amp;page={{ page - 1 }}">← Newer</a>{% endif %}
+          <span>Page {{ page }} of {{ page_count }}</span>
+          {% if page < page_count %}<a href="/admin?status={{ status }}&amp;page={{ page + 1 }}">Older →</a>{% endif %}
+        </nav>
+      {% endif %}
+    </section>
+  </main>
+</body>
+</html>

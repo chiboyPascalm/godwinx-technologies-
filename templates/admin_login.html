@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Owner sign in | GODWINX Technologies</title>
+  <link rel="stylesheet" href="/assets/admin.css">
+</head>
+<body class="admin-body">
+  <main class="login-shell">
+    <a class="admin-brand" href="/"><span class="admin-mark">GX</span><span>GODWINX <small>TECHNOLOGIES</small></span></a>
+    <section class="login-panel">
+      <p class="admin-kicker">PRIVATE OWNER AREA</p>
+      <h1>Welcome back.</h1>
+      <p class="muted">Sign in to view messages sent through the GodwinX website.</p>
+      {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+      <form method="post" action="/admin/login" class="login-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label for="password">Owner password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+        <button class="admin-button primary" type="submit">Open private inbox <span>↗</span></button>
+      </form>
+      <a class="back-link" href="/">← Back to the public website</a>
+    </section>
+    <p class="login-foot">Private access · GODWINX Technologies</p>
+  </main>
+</body>
+</html>
