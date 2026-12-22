@@ -17,15 +17,6 @@ def main() -> int:
         print('.env already exists. Use python setup_admin.py --reset to replace the owner password.')
         return 1
 
-    if reset and ENV_FILE.exists():
-        backup = ENV_FILE.with_name('.env.backup')
-        suffix = 1
-        while backup.exists():
-            backup = ENV_FILE.with_name(f'.env.backup.{suffix}')
-            suffix += 1
-        ENV_FILE.replace(backup)
-        print(f'Previous configuration backed up to {backup.name}.')
-
     print('Create the private GODWINX Technologies owner inbox password.')
     print('Use at least 12 characters. The password will not be displayed.')
     password = getpass('New owner password: ')
@@ -44,6 +35,16 @@ def main() -> int:
         f'ADMIN_PASSWORD_HASH="{password_hash}"\n'
         'COOKIE_SECURE=0\n'
     )
+
+    if ENV_FILE.exists():
+        backup = ENV_FILE.with_name('.env.backup')
+        suffix = 1
+        while backup.exists():
+            backup = ENV_FILE.with_name(f'.env.backup.{suffix}')
+            suffix += 1
+        ENV_FILE.replace(backup)
+        print(f'Previous configuration backed up to {backup.name}.')
+
     ENV_FILE.write_text(content, encoding='utf-8')
     try:
         ENV_FILE.chmod(0o600)

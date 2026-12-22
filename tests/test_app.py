@@ -1,3 +1,4 @@
+import os
 import re
 import sqlite3
 import tempfile
@@ -6,6 +7,7 @@ from pathlib import Path
 
 from werkzeug.security import generate_password_hash
 
+os.environ['FLASK_SKIP_APP_INIT'] = '1'
 from app import create_app
 
 
@@ -79,12 +81,14 @@ class GodwinXInboxTests(unittest.TestCase):
         self.sign_in_owner()
         with sqlite3.connect(self.database) as connection:
             message_id = connection.execute('SELECT id FROM messages').fetchone()[0]
+        csrf = self.client.get('/api/csrf').get_json()['csrfToken']
         response = self.client.post(f'/admin/messages/{message_id}/action', data={
-            'csrf_token': self.client.get('/api/csrf').get_json()['csrfToken'],
+            'csrf_token': csrf,
             'action': 'read',
-            'return_status': 'unread',
+            'return_status': 'read',
         }, follow_redirects=True)
         self.assertEqual(response.status_code, 200)
+        self.assertIn(b'Read test', response.data)
         self.assertIn(b'Mark unread', response.data)
 
 

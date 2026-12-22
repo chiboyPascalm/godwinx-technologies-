@@ -303,7 +303,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     return app
 
 
-app = create_app()
+app = None if os.environ.get('FLASK_SKIP_APP_INIT') == '1' else create_app()
 
 if __name__ == '__main__':
     host = os.environ.get('HOST', '127.0.0.1')
