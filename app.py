@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 import hashlib
+import logging
+import smtplib
 import hmac
 import os
 import re
 import secrets
 import sqlite3
+from email.message import EmailMessage
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from functools import wraps
@@ -17,6 +20,7 @@ from flask import Flask, flash, g, jsonify, redirect, render_template, request, 
 from werkzeug.security import check_password_hash
 
 BASE_DIR = Path(__file__).resolve().parent
+logger = logging.getLogger(__name__)
 load_dotenv(BASE_DIR / '.env')
 
 
@@ -29,6 +33,12 @@ def create_app(test_config: dict | None = None) -> Flask:
     app.config.update(
         SECRET_KEY=os.environ.get('SECRET_KEY'),
         ADMIN_PASSWORD_HASH=os.environ.get('ADMIN_PASSWORD_HASH'),
+        SMTP_HOST=os.environ.get('SMTP_HOST', 'smtp.gmail.com'),
+        SMTP_PORT=int(os.environ.get('SMTP_PORT', '465')),
+        SMTP_USERNAME=os.environ.get('SMTP_USERNAME', ''),
+        SMTP_PASSWORD=os.environ.get('SMTP_PASSWORD', ''),
+        SMTP_TO=os.environ.get('SMTP_TO', 'godwinxtechnologies@gmail.com'),
+        SMTP_USE_SSL=os.environ.get('SMTP_USE_SSL', '1') == '1',
         DATABASE_PATH=os.environ.get('DATABASE_PATH', str(BASE_DIR / 'instance' / 'godwinx_messages.sqlite3')),
         MAX_CONTENT_LENGTH=24 * 1024,
         SESSION_COOKIE_HTTPONLY=True,
@@ -86,6 +96,49 @@ def create_app(test_config: dict | None = None) -> Flask:
             )
 
     initialize_database()
+
+    def send_new_message_notification(name: str, sender_email: str, subject: str, message: str, received_at: str) -> bool:
+        username = str(app.config.get('SMTP_USERNAME') or '').strip()
+        password = str(app.config.get('SMTP_PASSWORD') or '').strip()
+        recipient = str(app.config.get('SMTP_TO') or 'godwinxtechnologies@gmail.com').strip()
+        if not username or not password:
+            logger.warning('New visitor message saved, but email notifications are not configured.')
+            return False
+
+        notification = EmailMessage()
+        notification['From'] = username
+        notification['To'] = recipient
+        notification['Subject'] = 'New website enquiry - GODWINX Technologies'
+        notification['Reply-To'] = sender_email
+        notification.set_content(
+            'A new visitor message has been received by GODWINX Technologies.\\n\\n'
+            f'From: {name}\\n'
+            f'Visitor email: {sender_email}\\n'
+            f'Subject: {subject}\\n'
+            f'Received (UTC): {received_at}\\n\\n'
+            'Message:\\n'
+            f'{message}\\n\\n'
+            'Open the private owner inbox at /admin to manage this enquiry.'
+        )
+        try:
+            host = str(app.config['SMTP_HOST'])
+            port = int(app.config['SMTP_PORT'])
+            timeout = 15
+            if app.config.get('SMTP_USE_SSL', True):
+                with smtplib.SMTP_SSL(host, port, timeout=timeout) as server:
+                    server.login(username, password)
+                    server.send_message(notification)
+            else:
+                with smtplib.SMTP(host, port, timeout=timeout) as server:
+                    server.ehlo()
+                    server.starttls()
+                    server.ehlo()
+                    server.login(username, password)
+                    server.send_message(notification)
+            return True
+        except (OSError, smtplib.SMTPException, ValueError):
+            logger.exception('Visitor message was saved, but email notification delivery failed.')
+            return False
 
     def csrf_token() -> str:
         token = session.get('_csrf_token')
@@ -199,7 +252,12 @@ def create_app(test_config: dict | None = None) -> Flask:
                 'INSERT INTO messages(name, email, subject, message, status, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)',
                 (name, email, subject, message, 'unread', now, now),
             )
-        return jsonify({'ok': True, 'message': 'Message received.'}), 201
+        email_sent = send_new_message_notification(name, email, subject, message, now)
+        return jsonify({
+            'ok': True,
+            'message': 'Message received.',
+            'emailNotification': 'sent' if email_sent else 'pending_configuration_or_retry',
+        }), 201
 
     @app.route('/admin/login', methods=['GET', 'POST'])
     def admin_login():

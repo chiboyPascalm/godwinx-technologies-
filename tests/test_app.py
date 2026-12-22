@@ -3,6 +3,7 @@ import re
 import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from werkzeug.security import generate_password_hash
@@ -21,6 +22,9 @@ class GodwinXInboxTests(unittest.TestCase):
             'ADMIN_PASSWORD_HASH': generate_password_hash('a-strong-test-password'),
             'DATABASE_PATH': self.database,
             'SESSION_COOKIE_SECURE': False,
+            'SMTP_USERNAME': 'godwinxtechnologies@gmail.com',
+            'SMTP_PASSWORD': 'test-app-password',
+            'SMTP_TO': 'godwinxtechnologies@gmail.com',
         })
         self.client = self.app.test_client()
 
@@ -59,6 +63,24 @@ class GodwinXInboxTests(unittest.TestCase):
         self.assertEqual(inbox.status_code, 200)
         self.assertIn(b'Project enquiry', inbox.data)
         self.assertIn(b'visitor@example.com', inbox.data)
+
+    @patch('app.smtplib.SMTP_SSL')
+    def test_new_contact_sends_email_notification(self, smtp_ssl):
+        token = self.csrf_for_api()
+        response = self.client.post('/api/contact', json={
+            'name': 'Email Test',
+            'email': 'visitor@example.com',
+            'subject': 'Email notification test',
+            'message': 'Please send an email alert for this enquiry.',
+            'website': '',
+        }, headers={'X-CSRF-Token': token})
+        self.assertEqual(response.status_code, 201)
+        self.assertEqual(response.get_json()['emailNotification'], 'sent')
+        smtp_ssl.assert_called_once_with('smtp.gmail.com', 465, timeout=15)
+        smtp_ssl.return_value.__enter__.return_value.login.assert_called_once_with(
+            'godwinxtechnologies@gmail.com', 'test-app-password'
+        )
+        smtp_ssl.return_value.__enter__.return_value.send_message.assert_called_once()
 
     def test_contact_form_rejects_missing_csrf(self):
         response = self.client.post('/api/contact', json={

@@ -38,6 +38,19 @@ To change the owner password later, run `python setup_admin.py --reset`. The set
 - Security headers are set on responses. Raw visitor IP addresses are not stored; rate-limit keys are HMAC-hashed.
 - The owner password, Flask secret and message database are excluded from Git.
 
+## Email notifications
+
+Each new visitor message is first saved in the local database, then an email notification is sent to `godwinxtechnologies@gmail.com`. Email delivery is independent of database storage: if Gmail is temporarily unavailable, the visitor message remains in the private inbox.
+
+To configure Gmail notifications:
+
+1. Enable 2-Step Verification on the Google Account for `godwinxtechnologies@gmail.com`.
+2. Open Google Account → Security → App passwords and create an app password (if the account offers this option).
+3. In Termux, run `python configure_email.py` and enter the 16-character App Password when prompted. Input is hidden.
+4. Restart the Flask server.
+
+Use a Google App Password, not your normal Gmail password. The credentials are stored only in the ignored local `.env` file. Never paste them into chat or commit them to GitHub. For public hosting, configure the same SMTP variables as private host environment secrets.
+
 ## Tests
 
 Run the automated checks with:
