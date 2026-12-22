@@ -111,13 +111,13 @@ def create_app(test_config: dict | None = None) -> Flask:
         notification['Subject'] = 'New website enquiry - GODWINX Technologies'
         notification['Reply-To'] = sender_email
         notification.set_content(
-            'A new visitor message has been received by GODWINX Technologies.\\n\\n'
-            f'From: {name}\\n'
-            f'Visitor email: {sender_email}\\n'
-            f'Subject: {subject}\\n'
-            f'Received (UTC): {received_at}\\n\\n'
-            'Message:\\n'
-            f'{message}\\n\\n'
+            'A new visitor message has been received by GODWINX Technologies.\n\n'
+            f'From: {name}\n'
+            f'Visitor email: {sender_email}\n'
+            f'Subject: {subject}\n'
+            f'Received (UTC): {received_at}\n\n'
+            'Message:\n'
+            f'{message}\n\n'
             'Open the private owner inbox at /admin to manage this enquiry.'
         )
         try:

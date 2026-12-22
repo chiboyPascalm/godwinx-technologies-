@@ -43,7 +43,7 @@ def main() -> int:
     for key, value in values.items():
         if key not in seen:
             updated.append(f'{key}="{value}"')
-    ENV_FILE.write_text('\\n'.join(updated).rstrip() + '\\n', encoding='utf-8')
+    ENV_FILE.write_text('\n'.join(updated).rstrip() + '\n', encoding='utf-8')
     try:
         ENV_FILE.chmod(0o600)
     except OSError:
