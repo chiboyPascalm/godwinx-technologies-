@@ -8,7 +8,16 @@
 </head>
 <body>
 <header class="site-header"><a class="brand" href="index.html"><span class="brand-mark">GX</span><span>GODWINX <small>TECHNOLOGIES</small></span></a>
-<nav><a href="#about">About</a><a href="#projects">Projects</a><a href="#contact">Contact</a></nav></header>
+<button class="menu-toggle" type="button"
+  aria-label="Open navigation" aria-expanded="false"
+  aria-controls="primary-navigation">
+  <span></span><span></span><span></span>
+</button>
+<nav class="site-nav" id="primary-navigation">
+  <a href="#about">About</a>
+  <a href="#projects">Projects</a>
+  <a href="#contact">Contact</a>
+</nav></header>
 <main>
 <section class="hero">
   <div class="eyebrow">INNOVATION • ENGINEERING • POSSIBILITY</div>
@@ -31,12 +40,13 @@
   <input type="hidden" name="_subject" value="New message from GodwinX Technologies website">
   <input type="hidden" name="_template" value="table">
   <input type="text" name="_honey" class="honeypot" tabindex="-1" autocomplete="off">
-  <label>Your name<input name="name" type="text" placeholder="Enter your name" required maxlength="100"></label>
-  <label>Email address<input name="email" type="email" placeholder="you@example.com" required maxlength="160"></label>
+  <label>Your name<input name="name" type="text" placeholder="Enter your name" autocomplete="name" required maxlength="100"></label>
+  <label>Email address<input name="email" type="email" placeholder="you@example.com" autocomplete="email" required maxlength="160"></label>
   <label>Subject<input name="subject" type="text" placeholder="What is this about?" required maxlength="150"></label>
   <label>Your message<textarea name="message" rows="5" placeholder="Write your message here..." required maxlength="5000"></textarea></label>
   <button class="button primary" type="submit">Send message <span>↗</span></button>
-  <p class="form-note">Your message will be sent to our business email through a third-party form service. See the README for first-time activation details.</p>
+  <p class="form-status" id="contact-form-status" role="status" aria-live="polite"></p>
+  <p class="form-note">Your message is submitted through FormSubmit. First-time activation may be required. Do not include passwords or sensitive personal information.</p>
 </form></section>
 </main>
 <footer><a class="brand footer-brand" href="index.html"><span class="brand-mark">GX</span><span>GODWINX <small>TECHNOLOGIES</small></span></a><span>Building tomorrow, today.</span><span>© <span id="year"></span> GodwinX Technologies</span></footer>
